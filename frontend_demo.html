@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Crawler - 智能爬虫系统</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+        }
+
+        .header h1 {
+            color: #667eea;
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 1.1em;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .card h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 500;
+        }
+
+        .form-group input,
+        .form-group textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .btn {
+            background: #667eea;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background 0.3s;
+            width: 100%;
+        }
+
+        .btn:hover {
+            background: #5568d3;
+        }
+
+        .btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .btn-secondary {
+            background: #764ba2;
+        }
+
+        .btn-secondary:hover {
+            background: #653a8a;
+        }
+
+        .candidates {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .candidate-item {
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .candidate-item:hover {
+            border-color: #667eea;
+            background: #f8f9ff;
+        }
+
+        .candidate-item.selected {
+            border-color: #667eea;
+            background: #f0f2ff;
+        }
+
+        .candidate-item h3 {
+            color: #333;
+            font-size: 1em;
+            margin-bottom: 8px;
+        }
+
+        .candidate-item p {
+            color: #666;
+            font-size: 0.9em;
+            margin-bottom: 5px;
+        }
+
+        .candidate-item .tags {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 8px;
+        }
+
+        .tag {
+            background: #667eea;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 0.8em;
+        }
+
+        .results {
+            max-height: 500px;
+            overflow-y: auto;
+        }
+
+        .result-item {
+            background: #f8f9ff;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 10px;
+            border-left: 4px solid #667eea;
+        }
+
+        .result-item pre {
+            background: white;
+            padding: 10px;
+            border-radius: 4px;
+            overflow-x: auto;
+            font-size: 0.9em;
+        }
+
+        .progress {
+            background: #e0e0e0;
+            height: 8px;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+
+        .progress-bar {
+            background: #667eea;
+            height: 100%;
+            transition: width 0.3s;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 12px;
+            font-size: 0.9em;
+            font-weight: 500;
+        }
+
+        .status.pending { background: #ffd700; color: #333; }
+        .status.running { background: #4CAF50; color: white; }
+        .status.completed { background: #2196F3; color: white; }
+        .status.failed { background: #f44336; color: white; }
+
+        .log {
+            background: #1e1e1e;
+            color: #00ff00;
+            padding: 15px;
+            border-radius: 6px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .log-entry {
+            margin-bottom: 5px;
+        }
+
+        .full-width {
+            grid-column: 1 / -1;
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 头部 -->
+        <div class="header">
+            <h1>🕷️ Smart Crawler - 智能爬虫系统</h1>
+            <p>基于 LLM 的语义化网页爬虫 | 支持意图识别 | 智能数据提取</p>
+        </div>
+
+        <!-- 主内容区域 -->
+        <div class="main-content">
+            <!-- 步骤1: 意图识别 -->
+            <div class="card">
+                <h2>步骤 1: 输入需求</h2>
+                <div class="form-group">
+                    <label for="userPrompt">描述您的爬取需求</label>
+                    <textarea id="userPrompt" placeholder="例如：找一下信息学院老师的联系方式"></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="targetUrl">目标网站 URL（可选）</label>
+                    <input type="text" id="targetUrl" placeholder="https://www.example.edu.cn">
+                </div>
+                <button class="btn" onclick="analyzeIntent()">分析意图</button>
+            </div>
+
+            <!-- 步骤2: 选择候选任务 -->
+            <div class="card">
+                <h2>步骤 2: 选择任务</h2>
+                <div id="candidates" class="candidates">
+                    <p style="color: #999; text-align: center; padding: 40px 20px;">
+                        在左侧输入需求并点击"分析意图"后，这里将显示候选任务
+                    </p>
+                </div>
+            </div>
+
+            <!-- 步骤3: 创建任务 -->
+            <div class="card full-width">
+                <h2>步骤 3: 创建爬取任务</h2>
+                <div style="display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 15px; align-items: end;">
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label for="maxDepth">最大深度</label>
+                        <input type="number" id="maxDepth" value="3" min="1" max="10">
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label for="maxBranches">每层最多分支</label>
+                        <input type="number" id="maxBranches" value="3" min="1" max="10">
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label for="maxPages">最大页面数</label>
+                        <input type="number" id="maxPages" value="50" min="1" max="1000">
+                    </div>
+                    <button class="btn btn-secondary" onclick="createTask()" id="createBtn" disabled>创建任务</button>
+                </div>
+                <div id="taskInfo" style="margin-top: 20px; display: none;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                        <div>
+                            <strong>任务 ID:</strong> <span id="taskId"></span>
+                            <span id="taskStatus" class="status">pending</span>
+                        </div>
+                        <div>
+                            <strong>已找到:</strong> <span id="itemsFound">0</span> 条数据
+                        </div>
+                    </div>
+                    <div class="progress">
+                        <div id="progressBar" class="progress-bar" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 步骤4: 查看结果 -->
+            <div class="card full-width">
+                <h2>步骤 4: 查看结果</h2>
+                <div id="results" class="results">
+                    <p style="color: #999; text-align: center; padding: 40px 20px;">
+                        创建任务后，爬取结果将在这里显示
+                    </p>
+                </div>
+            </div>
+
+            <!-- 系统日志 -->
+            <div class="card full-width">
+                <h2>系统日志</h2>
+                <div id="log" class="log"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:8000/api/v1';
+        let selectedCandidate = null;
+        let currentTaskId = null;
+        let ws = null;
+
+        // 添加日志
+        function log(message, type = 'info') {
+            const logDiv = document.getElementById('log');
+            const timestamp = new Date().toLocaleTimeString();
+            const entry = document.createElement('div');
+            entry.className = 'log-entry';
+            entry.textContent = `[${timestamp}] ${message}`;
+            logDiv.appendChild(entry);
+            logDiv.scrollTop = logDiv.scrollHeight;
+        }
+
+        // 分析意图
+        async function analyzeIntent() {
+            const prompt = document.getElementById('userPrompt').value.trim();
+            const targetUrl = document.getElementById('targetUrl').value.trim();
+
+            if (!prompt) {
+                alert('请输入爬取需求');
+                return;
+            }
+
+            log('正在分析用户意图...');
+
+            try {
+                const response = await fetch(`${API_BASE}/intent/analyze`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ prompt, target_url: targetUrl || null })
+                });
+
+                if (!response.ok) {
+                    throw new Error('意图分析失败');
+                }
+
+                const result = await response.json();
+                log(`意图分析完成: ${result.intent_type} (置信度: ${(result.confidence * 100).toFixed(0)}%)`);
+
+                displayCandidates(result.enhanced_prompts);
+            } catch (error) {
+                log(`错误: ${error.message}`, 'error');
+                alert(`意图分析失败: ${error.message}`);
+            }
+        }
+
+        // 显示候选任务
+        function displayCandidates(candidates) {
+            const div = document.getElementById('candidates');
+            div.innerHTML = '';
+
+            candidates.forEach((candidate, index) => {
+                const item = document.createElement('div');
+                item.className = 'candidate-item';
+                item.onclick = () => selectCandidate(candidate, item);
+
+                item.innerHTML = `
+                    <h3>${candidate.prompt}</h3>
+                    <p>${candidate.description}</p>
+                    <p><strong>具体化程度:</strong> ${(candidate.specificity_score * 100).toFixed(0)}%</p>
+                    <div class="tags">
+                        ${candidate.tags.map(tag => `<span class="tag">${tag}</span>`).join('')}
+                    </div>
+                `;
+
+                div.appendChild(item);
+            });
+        }
+
+        // 选择候选任务
+        function selectCandidate(candidate, element) {
+            // 移除其他选中状态
+            document.querySelectorAll('.candidate-item').forEach(item => {
+                item.classList.remove('selected');
+            });
+
+            // 标记当前选中
+            element.classList.add('selected');
+            selectedCandidate = candidate;
+            document.getElementById('createBtn').disabled = false;
+
+            log(`已选择任务: ${candidate.prompt}`);
+        }
+
+        // 创建任务
+        async function createTask() {
+            if (!selectedCandidate) {
+                alert('请先选择一个候选任务');
+                return;
+            }
+
+            const targetUrl = document.getElementById('targetUrl').value.trim();
+            if (!targetUrl) {
+                alert('请输入目标网站 URL');
+                return;
+            }
+
+            const config = {
+                max_depth: parseInt(document.getElementById('maxDepth').value),
+                max_branches: parseInt(document.getElementById('maxBranches').value),
+                max_pages: parseInt(document.getElementById('maxPages').value)
+            };
+
+            log('正在创建爬取任务...');
+
+            try {
+                const response = await fetch(`${API_BASE}/tasks`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        goal: selectedCandidate.prompt,
+                        root_url: targetUrl,
+                        config: config
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error('任务创建失败');
+                }
+
+                const result = await response.json();
+                currentTaskId = result.task_id;
+
+                log(`任务创建成功: ${currentTaskId}`);
+
+                // 显示任务信息
+                document.getElementById('taskInfo').style.display = 'block';
+                document.getElementById('taskId').textContent = currentTaskId;
+                document.getElementById('taskStatus').textContent = result.status;
+                document.getElementById('taskStatus').className = `status ${result.status}`;
+
+                // 连接 WebSocket 监听进度
+                connectWebSocket(currentTaskId);
+
+                // 定期查询状态
+                startPolling(currentTaskId);
+
+            } catch (error) {
+                log(`错误: ${error.message}`, 'error');
+                alert(`任务创建失败: ${error.message}`);
+            }
+        }
+
+        // 连接 WebSocket
+        function connectWebSocket(taskId) {
+            ws = new WebSocket('ws://localhost:8000/ws');
+
+            ws.onopen = () => {
+                log('WebSocket 已连接');
+                ws.send(JSON.stringify({ action: 'subscribe', task_id: taskId }));
+            };
+
+            ws.onmessage = (event) => {
+                const data = JSON.parse(event.data);
+
+                if (data.event === 'task.progress') {
+                    updateProgress(data.data);
+                } else if (data.event === 'task.item_found') {
+                    addResult(data.data);
+                } else if (data.event === 'task.completed') {
+                    onTaskCompleted(data.data);
+                }
+            };
+
+            ws.onerror = (error) => {
+                log('WebSocket 错误', 'error');
+            };
+
+            ws.onclose = () => {
+                log('WebSocket 已断开');
+            };
+        }
+
+        // 更新进度
+        function updateProgress(progress) {
+            const total = progress.pages_crawled + progress.pages_queued;
+            const percent = total > 0 ? (progress.pages_crawled / total * 100) : 0;
+
+            document.getElementById('progressBar').style.width = `${percent}%`;
+            document.getElementById('itemsFound').textContent = progress.items_found;
+
+            log(`进度: 已爬取 ${progress.pages_crawled} 页，队列 ${progress.pages_queued} 页，已找到 ${progress.items_found} 条`);
+        }
+
+        // 添加结果
+        function addResult(item) {
+            const resultsDiv = document.getElementById('results');
+
+            if (resultsDiv.querySelector('p')) {
+                resultsDiv.innerHTML = '';
+            }
+
+            const resultItem = document.createElement('div');
+            resultItem.className = 'result-item';
+            resultItem.innerHTML = `<pre>${JSON.stringify(item, null, 2)}</pre>`;
+
+            resultsDiv.insertBefore(resultItem, resultsDiv.firstChild);
+        }
+
+        // 任务完成
+        function onTaskCompleted(data) {
+            log('任务已完成！');
+            document.getElementById('taskStatus').textContent = 'completed';
+            document.getElementById('taskStatus').className = 'status completed';
+            document.getElementById('progressBar').style.width = '100%';
+
+            // 获取完整结果
+            fetchResults(currentTaskId);
+        }
+
+        // 定期查询状态
+        function startPolling(taskId) {
+            const interval = setInterval(async () => {
+                try {
+                    const response = await fetch(`${API_BASE}/tasks/${taskId}`);
+                    const status = await response.json();
+
+                    document.getElementById('taskStatus').textContent = status.status;
+                    document.getElementById('taskStatus').className = `status ${status.status}`;
+
+                    if (status.status === 'completed' || status.status === 'failed') {
+                        clearInterval(interval);
+                        if (status.status === 'completed') {
+                            fetchResults(taskId);
+                        }
+                    }
+                } catch (error) {
+                    console.error('查询状态失败:', error);
+                }
+            }, 5000);
+        }
+
+        // 获取结果
+        async function fetchResults(taskId) {
+            try {
+                const response = await fetch(`${API_BASE}/tasks/${taskId}/results`);
+                const result = await response.json();
+
+                log(`获取到 ${result.total} 条结果`);
+
+                const resultsDiv = document.getElementById('results');
+                resultsDiv.innerHTML = '';
+
+                result.data.forEach(item => {
+                    addResult(item);
+                });
+            } catch (error) {
+                log(`获取结果失败: ${error.message}`, 'error');
+            }
+        }
+
+        // 页面加载时添加欢迎日志
+        window.onload = () => {
+            log('欢迎使用 Smart Crawler!');
+            log('API 服务器: ' + API_BASE);
+        };
+    </script>
+</body>
+</html>

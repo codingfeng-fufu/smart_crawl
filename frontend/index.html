@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>智能爬虫系统 - Smart Crawler</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <!-- 顶部导航 -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="nav-brand">
+                <i class="fas fa-robot"></i>
+                <span>智能爬虫系统</span>
+            </div>
+            <div class="nav-menu">
+                <a href="#create" class="nav-link active">
+                    <i class="fas fa-plus"></i>
+                    创建任务
+                </a>
+                <a href="#tasks" class="nav-link">
+                    <i class="fas fa-list"></i>
+                    任务列表
+                </a>
+                <a href="#status" class="status-indicator">
+                    <i class="fas fa-circle status-connected"></i>
+                    已连接
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 主要内容区域 -->
+    <main class="main-container">
+        <!-- 意图识别面板 -->
+        <section id="intent-panel" class="panel active">
+            <div class="panel-header">
+                <h2><i class="fas fa-search"></i> 意图识别</h2>
+                <p class="panel-subtitle">描述您的需求，AI将为您设计最佳的爬取方案</p>
+            </div>
+
+            <div class="form-group">
+                <label for="user-input">您的需求描述</label>
+                <div class="input-container">
+                    <textarea
+                        id="user-input"
+                        placeholder="例如：找一下信息学院老师的联系方式，包括姓名、职称、邮箱等"
+                        rows="4"
+                    ></textarea>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="target-url">目标网站 URL（可选）</label>
+                    <input type="url" id="target-url" placeholder="https://example.edu.cn">
+                </div>
+                <div class="form-group">
+                    <label for="max-depth">最大爬取深度</label>
+                    <select id="max-depth">
+                        <option value="3">3层</option>
+                        <option value="4" selected>4层</option>
+                        <option value="5">5层</option>
+                    </select>
+                </div>
+            </div>
+
+            <button id="analyze-intent" class="btn btn-primary">
+                <i class="fas fa-brain"></i>
+                分析意图
+            </button>
+        </section>
+
+        <!-- 候选任务选择 -->
+        <section id="candidate-panel" class="panel hidden">
+            <div class="panel-header">
+                <h2><i class="fas fa-list-alt"></i> 选择爬取任务</h2>
+                <p class="panel-subtitle">人工智能为您生成了以下具体任务方案</p>
+            </div>
+
+            <div id="candidates-container">
+                <div class="loading-container">
+                    <div class="loading-spinner"></div>
+                    <p>正在分析您的需求...</p>
+                </div>
+            </div>
+
+            <div class="panel-actions">
+                <button id="back-to-intent" class="btn btn-secondary">
+                    <i class="fas fa-arrow-left"></i>
+                    返回修改
+                </button>
+                <button id="create-task" class="btn btn-primary" disabled>
+                    <i class="fas fa-play"></i>
+                    开始爬取
+                </button>
+            </div>
+        </section>
+
+        <!-- 任务监控面板 -->
+        <section id="monitor-panel" class="panel hidden">
+            <div class="panel-header">
+                <h2><i class="fas fa-chart-line"></i> 任务监控</h2>
+                <div class="task-status">
+                    <span id="task-status" class="status-badge status-pending">等待开始</span>
+                </div>
+            </div>
+
+            <div class="progress-container">
+                <div class="progress-info">
+                    <div class="progress-item">
+                        <span class="progress-label">已爬取页面</span>
+                        <span class="progress-value" id="pages-crawled">0</span>
+                    </div>
+                    <div class="progress-item">
+                        <span class="progress-label">发现数据项</span>
+                        <span class="progress-value" id="items-found">0</span>
+                    </div>
+                    <div class="progress-item">
+                        <span class="progress-label">队列中URL</span>
+                        <span class="progress-value" id="pages-queued">0</span>
+                    </div>
+                    <div class="progress-item">
+                        <span class="progress-label">当前深度</span>
+                        <span class="progress-value" id="current-depth">0</span>
+                    </div>
+                </div>
+
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progress-fill"></div>
+                </div>
+
+                <div class="progress-details">
+                    <span>当前爬取: <span id="current-url">-</span></span>
+                    <span id="progress-percentage">0%</span>
+                </div>
+            </div>
+
+            <div class="logs-container">
+                <h3><i class="fas fa-list-ul"></i> 爬取日志</h3>
+                <div id="logs-output" class="logs-output">
+                    <div class="log-item log-info">
+                        <i class="fas fa-info-circle"></i>
+                        <span>任务开始准备...</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="alert hidden" id="completion-alert">
+                <div class="alert-icon">
+                    <i class="fas fa-check-circle"></i>
+                </div>
+                <div class="alert-content">
+                    <h4>任务完成！</h4>
+                    <p>成功爬取 <span id="final-count">0</span> 条数据</p>
+                </div>
+            </div>
+
+            <div class="panel-actions">
+                <button id="cancel-task" class="btn btn-danger">
+                    <i class="fas fa-stop"></i>
+                    取消任务
+                </button>
+                <button id="view-results" class="btn btn-success hidden">
+                    <i class="fas fa-download"></i>
+                    查看结果
+                </button>
+                <button id="new-task" class="btn btn-primary hidden">
+                    <i class="fas fa-plus"></i>
+                    新任务
+                </button>
+            </div>
+        </section>
+
+        <!-- 结果展示面板 -->
+        <section id="results-panel" class="panel">
+            <div class="panel-header">
+                <h2><i class="fas fa-chart-bar"></i> 爬取结果</h2>
+                <div class="results-controls">
+                    <div class="export-btn-group">
+                        <button class="btn btn-secondary" id="export-json">
+                            <i class="fas fa-file-code"></i> JSON
+                        </button>
+                        <button class="btn btn-secondary" id="export-csv">
+                            <i class="fas fa-file-csv"></i> CSV
+                        </button>
+                    </div>
+                    <button id="back-to-tasks" class="btn btn-link">
+                        <i class="fas fa-arrow-left"></i>
+                        返回任务列表
+                    </button>
+                </div>
+            </div>
+
+            <div class="results-summary">
+                <div class="summary-card">
+                    <div class="summary-item">
+                        <span class="summary-label">总数据量</span>
+                        <span class="summary-value" id="total-items">0</span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="summary-label">爬取耗时</span>
+                        <span class="summary-value" id="total-time">-</span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="summary-label">成功率</span>
+                        <span class="summary-value" id="success-rate">-</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="results-table-container">
+                <table id="results-table" class="results-table">
+                    <thead id="table-header"></thead>
+                    <tbody id="table-body"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- 浮动通知 -->
+        <div id="notification" class="notification hidden">
+            <i class="fas fa-info-circle"></i>
+            <span id="notification-text"></span>
+            <button class="notification-close" onclick="hideNotification()">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+    </main>
+
+    <!-- 页脚 -->
+    <footer class="footer">
+        <div class="footer-content">
+            <p>&copy; 2024 智能爬虫系统 - 计算机网络课程设计 | 基于 LLM 的语义化网页爬虫</p>
+            <div class="footer-links">
+                <a href="https://github.com/your-repo" target="_blank">
+                    <i class="fab fa-github"></i>
+                </a>
+                <a href="mailto:contact@example.com">
+                    <i class="fas fa-envelope"></i>
+                </a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- JavaScript -->
+    <script src="app.js"></script>
+</body>
+</html>
